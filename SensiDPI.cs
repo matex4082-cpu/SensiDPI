@@ -23,6 +23,7 @@ class App : Cristal
     App()
     {
         Montar("SensiDPI", 420, 564);
+        Actualizador.Buscar("matex4082-cpu/SensiDPI", "SensiDPI_Portable.exe", "1.3", delegate(string s) { noticia = s; });
         Leer(0x70, 0, ref nivel, 0);            // velocidad actual
         Raton(0x3, 0, ratonInicial, 0);         // precisión del puntero
         nivelInicial = nivel;
