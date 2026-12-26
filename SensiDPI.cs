@@ -15,13 +15,14 @@ class App : Cristal
     int nivel = 10, nivelInicial = 10, baseDpi = 800;
     int[] ratonInicial = new int[3];
     bool precision, moviendo;
-    Boton bPrec;
+    Boton bPrec, campo;
+    string aviso = "Escribe el DPI que quieres y pulsa USAR.";
     float suave;                                     // posición animada del deslizador
     System.Windows.Forms.Timer guardar = new System.Windows.Forms.Timer();
 
     App()
     {
-        Montar("SensiDPI", 420, 500);
+        Montar("SensiDPI", 420, 564);
         Leer(0x70, 0, ref nivel, 0);            // velocidad actual
         Raton(0x3, 0, ratonInicial, 0);         // precisión del puntero
         nivelInicial = nivel;
@@ -58,7 +59,11 @@ class App : Cristal
         bPrec.Click = delegate { precision = !precision; PonerPrecision(precision ? new int[] { 6, 10, 1 } : new int[] { 0, 0, 0 }); Rotular(); };
         Rotular();
 
-        Boton r = Nuevo(60, 444, 300, 40, "RESTAURAR");
+        campo = Nuevo(30, 444, 240, 40, "DPI custom");
+        campo.Click = delegate { campo.Elegido = true; campo.Texto = ""; };
+        Nuevo(280, 444, 110, 40, "USAR").Click = Personalizado;
+
+        Boton r = Nuevo(60, 510, 300, 40, "RESTAURAR");
         r.Principal = true;
         r.Click = delegate
         {
@@ -67,6 +72,27 @@ class App : Cristal
             PonerPrecision(ratonInicial);
             Rotular();
         };
+    }
+
+    // Windows solo tiene 20 niveles: se elige el más cercano al DPI pedido
+    void Personalizado()
+    {
+        int quiero;
+        if (!int.TryParse(campo.Texto, out quiero) || quiero < 1) { aviso = "Escribe un número primero."; return; }
+        int mejor = 1;
+        for (int n = 2; n <= 20; n++)
+            if (Math.Abs(baseDpi * MULT[n - 1] - quiero) < Math.Abs(baseDpi * MULT[mejor - 1] - quiero)) mejor = n;
+        Aplicar(mejor);
+        campo.Elegido = false;
+        aviso = "Pediste " + quiero + ". Lo más cercano: " + Math.Round(baseDpi * MULT[mejor - 1]) + " DPI.";
+    }
+
+    protected override void OnKeyPress(KeyPressEventArgs e)
+    {
+        if (!campo.Elegido) return;
+        if (e.KeyChar == (char)13) { Personalizado(); return; }
+        if (char.IsDigit(e.KeyChar) && campo.Texto.Length < 5) campo.Texto += e.KeyChar;
+        else if (e.KeyChar == (char)8 && campo.Texto.Length > 0) campo.Texto = campo.Texto.Substring(0, campo.Texto.Length - 1);
     }
 
     void Rotular()
@@ -118,6 +144,12 @@ class App : Cristal
         Vidrio(g, new RectangleF(40, 238, Math.Max(10, x - 40), 10), 5, 180);
         Vidrio(g, new RectangleF(x - 13, 230, 26, 26), 13, 190);
         Texto(g, "¿Cuánto DPI tiene tu mouse? Si no sabes, deja 800.", 11, false, new RectangleF(0, 320, w, 22), 180);
+    }
+
+    protected override void OnPaint(PaintEventArgs e)
+    {
+        base.OnPaint(e);
+        Texto(e.Graphics, aviso, 11, false, new RectangleF(0, 486, 420, 20), 180);
     }
 
     [STAThread]
