@@ -26,6 +26,7 @@ class Cristal : Form
     protected float k = 1, t;
     Timer anim = new Timer();
     Point raton;
+    Bitmap fondo;                        // fondo pequeño: se dibuja mucho más rápido
     protected RectangleF vista;          // zona que se desliza
     protected float desliz, destino, maximo;
     float inicioY, inicioDestino;
@@ -66,11 +67,11 @@ class Cristal : Form
         Nuevo(ancho - 42, 14, 28, 28, "×").Click = delegate { Close(); };
 
         Opacity = 0;
-        anim.Interval = 33;
+        anim.Interval = 15;
         anim.Tick += delegate
         {
             if (WindowState == FormWindowState.Minimized) return;
-            t += 0.033f;
+            t += 0.016f;
             if (Opacity < 1) Opacity += 0.08;
             desliz += (destino - desliz) * 0.3f;
             foreach (Boton b in botones)
@@ -152,10 +153,17 @@ class Cristal : Form
         g.TextRenderingHint = TextRenderingHint.AntiAliasGridFit;
         g.ScaleTransform(k, k);
         float w = ClientSize.Width / k, h = ClientSize.Height / k;
-        g.Clear(Color.FromArgb(14, 12, 34));
-        Burbuja(g, w * .2f + (float)Math.Sin(t * .7) * 60, h * .22f + (float)Math.Cos(t * .9) * 40, 220, Color.FromArgb(230, 124, 40, 255));
-        Burbuja(g, w * .85f + (float)Math.Cos(t * .5) * 50, h * .55f + (float)Math.Sin(t * .8) * 70, 230, Color.FromArgb(220, 20, 170, 235));
-        Burbuja(g, w * .3f + (float)Math.Sin(t * .6 + 2) * 90, h * .9f, 200, Color.FromArgb(190, 255, 70, 160));
+        if (fondo == null) fondo = new Bitmap((int)w / 4, (int)h / 4, System.Drawing.Imaging.PixelFormat.Format32bppPArgb);
+        using (Graphics f = Graphics.FromImage(fondo))
+        {
+            f.ScaleTransform(.25f, .25f);
+            f.Clear(Color.FromArgb(14, 12, 34));
+        Burbuja(f, w * .2f + (float)Math.Sin(t * .7) * 60, h * .22f + (float)Math.Cos(t * .9) * 40, 220, Color.FromArgb(230, 124, 40, 255));
+        Burbuja(f, w * .85f + (float)Math.Cos(t * .5) * 50, h * .55f + (float)Math.Sin(t * .8) * 70, 230, Color.FromArgb(220, 20, 170, 235));
+        Burbuja(f, w * .3f + (float)Math.Sin(t * .6 + 2) * 90, h * .9f, 200, Color.FromArgb(190, 255, 70, 160));
+        }
+        g.InterpolationMode = InterpolationMode.Bilinear;
+        g.DrawImage(fondo, 0, 0, w, h);
         Vidrio(g, new RectangleF(1, 1, w - 3, h - 3), 27, 8);
         Dibujar(g, w, h);
         foreach (Boton b in botones)
