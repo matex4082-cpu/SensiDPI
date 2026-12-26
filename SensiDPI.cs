@@ -16,6 +16,8 @@ class App : Cristal
     int[] ratonInicial = new int[3];
     bool precision, moviendo;
     Boton bPrec;
+    float suave;                                     // posición animada del deslizador
+    System.Windows.Forms.Timer guardar = new System.Windows.Forms.Timer();
 
     App()
     {
@@ -23,6 +25,16 @@ class App : Cristal
         Leer(0x70, 0, ref nivel, 0);            // velocidad actual
         Raton(0x3, 0, ratonInicial, 0);         // precisión del puntero
         nivelInicial = nivel;
+        suave = nivel;
+        guardar.Interval = 400;
+        guardar.Tick += delegate
+        {
+            if (moviendo) return;
+            guardar.Stop();
+            int n = nivel;
+            System.Threading.ThreadPool.QueueUserWorkItem(delegate { Poner(0x71, 0, (IntPtr)n, 3); });
+        };
+        FormClosed += delegate { Poner(0x71, 0, (IntPtr)nivel, 1); };
         precision = ratonInicial[2] != 0;
 
         Nuevo(30, 270, 110, 42, "–").Click = delegate { Aplicar(nivel - 1); };
@@ -70,7 +82,9 @@ class App : Cristal
         n = Math.Max(1, Math.Min(20, n));
         if (n == nivel) return;
         nivel = n;
-        Poner(0x71, 0, (IntPtr)n, 3);           // guarda y avisa a Windows
+        Poner(0x71, 0, (IntPtr)n, 0);           // aplica al instante, sin guardar
+        guardar.Stop();
+        guardar.Start();                        // guarda cuando dejas de moverlo
     }
 
     void Deslizar(MouseEventArgs e) { Aplicar(1 + (int)Math.Round((e.X / k - 40) / 340 * 19)); }
@@ -94,9 +108,12 @@ class App : Cristal
     {
         Texto(g, "SensiDPI", 30, true, new RectangleF(0, 44, w, 42), 255);
         Vidrio(g, new RectangleF(30, 96, w - 60, 120), 22, 20);
-        Texto(g, "≈ " + Math.Round(baseDpi * MULT[nivel - 1]), 52, true, new RectangleF(0, 104, w, 70), 255);
+        suave += (nivel - suave) * 0.18f;
+        int i = Math.Max(0, Math.Min(18, (int)suave - 1));
+        double mult = MULT[i] + (MULT[i + 1] - MULT[i]) * (suave - 1 - i);
+        Texto(g, "≈ " + Math.Round(baseDpi * mult), 52, true, new RectangleF(0, 104, w, 70), 255);
         Texto(g, "DPI equivalente  ·  nivel " + nivel + " de 20", 13, false, new RectangleF(0, 178, w, 22), 190);
-        float x = 40 + 340 * (nivel - 1) / 19f;
+        float x = 40 + 340 * (suave - 1) / 19f;
         Vidrio(g, new RectangleF(40, 238, 340, 10), 5, 30);
         Vidrio(g, new RectangleF(40, 238, Math.Max(10, x - 40), 10), 5, 180);
         Vidrio(g, new RectangleF(x - 13, 230, 26, 26), 13, 190);
