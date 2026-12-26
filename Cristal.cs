@@ -26,6 +26,7 @@ class Cristal : Form
     protected float k = 1, t;
     Timer anim = new Timer();
     Point raton;
+    protected string noticia = "";
     Bitmap fondo;                        // fondo pequeño: se dibuja mucho más rápido
     protected RectangleF vista;          // zona que se desliza
     protected float desliz, destino, maximo;
@@ -166,6 +167,7 @@ class Cristal : Form
         g.DrawImage(fondo, 0, 0, w, h);
         Vidrio(g, new RectangleF(1, 1, w - 3, h - 3), 27, 8);
         Dibujar(g, w, h);
+        Texto(g, noticia, 11, true, new RectangleF(20, 16, w - 110, 24), 230);
         foreach (Boton b in botones)
         {
             RectangleF r = Zona(b);
